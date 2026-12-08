@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Wordmark } from "@/components/brand/BrandMark";
 import { GitHubMark, NetlifyMark, NetlifyWordmark } from "@/components/logos";
-import { api, errorMessage, useToken } from "@/lib/client-api";
+import { api, errorMessage, useToken, writeToken, type TokenKind } from "@/lib/client-api";
+import type { IntegrationSession } from "@/lib/integration-types";
 import type { EvaluationRecord, RuleRecord, StatusReport } from "@/lib/types";
 import { Button } from "../ui";
 import { EMPTY_BUG, EMPTY_CHANGE, type BugForm, type ChangeForm } from "./forms";
@@ -38,6 +39,11 @@ interface AppState {
   setChangeForm: (f: ChangeForm) => void;
   githubConnected: boolean;
   netlifyConnected: boolean;
+  /** Which "Continue with …" sign-ins this deployment offers. */
+  oauth: Record<TokenKind, boolean>;
+  /** Sends the browser to the provider's consent screen, then back to the current page. */
+  signIn: (provider: TokenKind) => void;
+  disconnect: (provider: TokenKind) => Promise<void>;
   openGitHub: () => void;
   openNetlify: () => void;
   toast: (text: string, tone?: Toast["tone"]) => void;
@@ -67,6 +73,34 @@ async function loadAppData(): Promise<AppData> {
   return { status, rules: r.rules, evaluations: e.evaluations };
 }
 
+const NO_SESSION: IntegrationSession = {
+  github: { available: false, connected: false },
+  netlify: { available: false, connected: false },
+};
+
+const PROVIDER_LABEL: Record<TokenKind, string> = { github: "GitHub", netlify: "Netlify" };
+
+/** Turns the ?connected / ?auth_error flag the sign-in callback adds into a message. */
+function signInOutcome(search: string): { provider: TokenKind; ok: boolean; text: string } | null {
+  const params = new URLSearchParams(search);
+  const connected = params.get("connected");
+  if (connected === "github" || connected === "netlify") {
+    return { provider: connected, ok: true, text: `${PROVIDER_LABEL[connected]} connected.` };
+  }
+  const failure = params.get("auth_error");
+  if (!failure) return null;
+  const provider: TokenKind = failure.startsWith("netlify") ? "netlify" : "github";
+  const name = PROVIDER_LABEL[provider];
+  const text = failure.endsWith("_not_configured")
+    ? `Sign in with ${name} isn't set up on this site yet. You can connect with a personal access token instead.`
+    : failure.endsWith("_denied")
+      ? `${name} access wasn't granted.`
+      : failure.endsWith("_state")
+        ? "The sign-in expired. Please try again."
+        : `Couldn't finish connecting ${name}. Please try again.`;
+  return { provider, ok: false, text };
+}
+
 const NAV = [
   { href: "/check", label: "Check a change" },
   { href: "/rules", label: "Rules" },
@@ -84,8 +118,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [changeForm, setChangeForm] = useState<ChangeForm>(EMPTY_CHANGE);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [drawer, setDrawer] = useState<"github" | "netlify" | null>(null);
-  const githubConnected = Boolean(useToken("github"));
-  const netlifyConnected = Boolean(useToken("netlify"));
+  const [session, setSession] = useState<IntegrationSession>(NO_SESSION);
+  const githubConnected = Boolean(useToken("github")) || session.github.connected;
+  const netlifyConnected = Boolean(useToken("netlify")) || session.netlify.connected;
 
   const toast = useCallback((text: string, tone: Toast["tone"] = "ok") => {
     const id = Date.now() + Math.random();
@@ -124,6 +159,49 @@ export function AppShell({ children }: { children: ReactNode }) {
       cancelled = true;
     };
   }, [apply, toast]);
+
+  useEffect(() => {
+    let cancelled = false;
+    api<IntegrationSession>("/api/auth/session")
+      .then((data) => {
+        if (cancelled) return;
+        setSession(data);
+        const outcome = signInOutcome(window.location.search);
+        if (!outcome) return;
+        const url = new URL(window.location.href);
+        url.searchParams.delete("connected");
+        url.searchParams.delete("auth_error");
+        window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+        toast(outcome.text, outcome.ok ? "ok" : "error");
+        // Show the repo / project picker right away, unless the user came back to a page they were checking.
+        if (!url.searchParams.has("url") || !outcome.ok) setDrawer(outcome.provider);
+      })
+      .catch(() => {
+        // Session check failing only hides "Continue with …"; token connections still work.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [toast]);
+
+  const signIn = useCallback((provider: TokenKind) => {
+    const next = window.location.pathname + window.location.search;
+    // Full-page navigation: the start route redirects to the provider's consent screen.
+    window.location.assign(new URL(`/api/auth/${provider}/start?next=${encodeURIComponent(next)}`, window.location.origin).href);
+  }, []);
+
+  const disconnect = useCallback(
+    async (provider: TokenKind) => {
+      writeToken(provider, null);
+      setSession((s) => ({ ...s, [provider]: { ...s[provider], connected: false } }));
+      try {
+        await api(`/api/auth/${provider}/logout`, { method: "POST" });
+      } catch (error) {
+        toast(errorMessage(error), "error");
+      }
+    },
+    [toast],
+  );
 
   const seed = useCallback(async () => {
     setSeeding(true);
@@ -192,11 +270,14 @@ export function AppShell({ children }: { children: ReactNode }) {
       setChangeForm,
       githubConnected,
       netlifyConnected,
+      oauth: { github: session.github.available, netlify: session.netlify.available },
+      signIn,
+      disconnect,
       openGitHub: () => setDrawer("github"),
       openNetlify: () => setDrawer("netlify"),
       toast,
     }),
-    [status, rules, evaluations, loading, seeding, refresh, seed, toggleRule, deleteRule, bugForm, changeForm, githubConnected, netlifyConnected, toast],
+    [status, rules, evaluations, loading, seeding, refresh, seed, toggleRule, deleteRule, bugForm, changeForm, githubConnected, netlifyConnected, session, signIn, disconnect, toast],
   );
 
   return (

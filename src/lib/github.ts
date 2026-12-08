@@ -1,5 +1,6 @@
 import "server-only";
 import { HttpError } from "./http";
+import { cookieToken } from "./oauth";
 import type {
   BugDraft,
   ChangeDraft,
@@ -19,19 +20,19 @@ const DIFF_BUDGET = 60_000;
 export const REPO_PATTERN = /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/;
 
 /**
- * Reads the optional GitHub token from the request header. Tokens are only forwarded to
- * api.github.com for this request — never logged, never stored.
+ * The optional GitHub token: a personal access token sent in a header, or the sealed
+ * "Continue with GitHub" cookie. Only forwarded to api.github.com — never logged, never stored.
  */
 export function githubToken(request: Request): string | null {
   const token = request.headers.get("x-github-token")?.trim();
-  if (!token) return null;
+  if (!token) return cookieToken(request, "github");
   if (token.length > 400 || /\s/.test(token)) throw new HttpError(400, "That GitHub token doesn't look valid.", "BAD_TOKEN");
   return token;
 }
 
 export function requireGithubToken(request: Request): string {
   const token = githubToken(request);
-  if (!token) throw new HttpError(401, "Connect GitHub with a personal access token to browse your repositories.", "NO_TOKEN");
+  if (!token) throw new HttpError(401, "Connect GitHub to browse your repositories.", "NO_TOKEN");
   return token;
 }
 

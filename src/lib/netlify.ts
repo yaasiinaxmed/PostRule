@@ -1,15 +1,23 @@
 import "server-only";
 import { getCommitChange, githubToken, parseGitHubUrl } from "./github";
 import { HttpError } from "./http";
+import { cookieToken } from "./oauth";
 import type { ChangeDraft, NetlifyDeploy, NetlifySite, NetlifyUser } from "./integration-types";
 
 const API = "https://api.netlify.com/api/v1";
 export const NETLIFY_ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
 
-/** Netlify personal access token from the request header — forwarded to api.netlify.com only, never stored. */
+/**
+ * Netlify token: a personal access token sent in a header, or the sealed "Continue with Netlify"
+ * cookie. Forwarded to api.netlify.com only — never logged, never stored.
+ */
 export function requireNetlifyToken(request: Request): string {
   const token = request.headers.get("x-netlify-token")?.trim();
-  if (!token) throw new HttpError(401, "Connect Netlify with a personal access token first.", "NO_TOKEN");
+  if (!token) {
+    const fromCookie = cookieToken(request, "netlify");
+    if (fromCookie) return fromCookie;
+    throw new HttpError(401, "Connect Netlify first.", "NO_TOKEN");
+  }
   if (token.length > 400 || /\s/.test(token)) throw new HttpError(400, "That Netlify token doesn't look valid.", "BAD_TOKEN");
   return token;
 }
@@ -21,7 +29,7 @@ async function nf<T>(path: string, token: string): Promise<T> {
     signal: AbortSignal.timeout(15_000),
   });
   if (response.ok) return (await response.json()) as T;
-  if (response.status === 401) throw new HttpError(401, "Netlify rejected the token. Reconnect with a valid personal access token.", "NETLIFY_AUTH");
+  if (response.status === 401) throw new HttpError(401, "Netlify rejected the sign-in. Disconnect and connect Netlify again.", "NETLIFY_AUTH");
   if (response.status === 403 || response.status === 404) throw new HttpError(404, "Not found on Netlify, or your token can't access it.", "NETLIFY_NOT_FOUND");
   if (response.status === 429) throw new HttpError(429, "Netlify API rate limit reached. Try again shortly.", "NETLIFY_RATE_LIMIT");
   throw new HttpError(502, `Netlify API error (${response.status}).`, "NETLIFY_ERROR");

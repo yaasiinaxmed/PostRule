@@ -108,3 +108,15 @@ export interface NetlifyDeploy {
   deployTime: number | null;
   deployUrl: string | null;
 }
+
+export interface IntegrationState {
+  /** This deployment has an OAuth app configured ("Continue with …" is offered). */
+  available: boolean;
+  /** This browser holds a valid sign-in cookie. */
+  connected: boolean;
+}
+
+export interface IntegrationSession {
+  github: IntegrationState;
+  netlify: IntegrationState;
+}

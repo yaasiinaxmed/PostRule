@@ -90,9 +90,32 @@ Untrusted PR, commit, or deploy text is fenced in the prompt and treated as data
 
 If no gateway credentials exist **in local development**, an offline keyword heuristic keeps the app usable and is clearly labeled. In production the API returns a clear `503` instead of silently degrading.
 
-### Token handling (GitHub / Netlify)
+### Connect GitHub / Netlify
 
-Tokens are kept in the browser tab's `sessionStorage` and sent per request in `x-github-token` / `x-netlify-token` headers. The server forwards them only to `api.github.com` / `api.netlify.com`. They are never written to the database and never logged.
+Users click **Continue with GitHub** or **Continue with Netlify**, approve access on the provider's page, and return to the page they were on. This is the standard OAuth authorization-code flow (`/api/auth/[provider]/start` → provider → `/api/auth/[provider]/callback`), with a one-time `state` check.
+
+- The access token is sealed with AES-256-GCM into an **HTTP-only, SameSite=Lax cookie** that lasts 12 hours. Browser JavaScript can't read it.
+- The server forwards it only to `api.github.com` / `api.netlify.com`. It is **never written to the database and never logged**.
+- **Disconnect** clears the cookie.
+- If this deployment has no OAuth app configured, or someone prefers it, the drawers also accept a personal access token. That token stays in the tab's `sessionStorage` and is sent per request in an `x-github-token` / `x-netlify-token` header.
+
+**Set up the OAuth apps (once per deployment):**
+
+1. **GitHub:** go to [github.com/settings/developers](https://github.com/settings/developers), then *New OAuth App*.
+   - Homepage: `https://postrule.netlify.app`
+   - Callback URL: `https://postrule.netlify.app/api/auth/github/callback`
+
+   OAuth Apps need the `repo` scope to read private repositories. For read-only access, create a **GitHub App** instead, with Contents, Issues, Pull requests and Metadata all set to read-only and the same callback URL, and use its client ID and secret. GitHub then ignores the scope.
+2. **Netlify:** go to [app.netlify.com/user/applications](https://app.netlify.com/user/applications), then *OAuth applications* → *New OAuth app*.
+   - Redirect URI: `https://postrule.netlify.app/api/auth/netlify/callback`
+3. Save the credentials on the site:
+   ```bash
+   netlify env:set POSTRULE_GITHUB_CLIENT_ID <id>
+   netlify env:set POSTRULE_GITHUB_CLIENT_SECRET <secret> --secret
+   netlify env:set POSTRULE_NETLIFY_CLIENT_ID <id>
+   netlify env:set POSTRULE_NETLIFY_CLIENT_SECRET <secret> --secret
+   ```
+   Redeploy afterwards.
 
 ## Environment variables
 
@@ -105,6 +128,11 @@ Tokens are kept in the browser tab's `sessionStorage` and sent per request in `x
 | `POSTRULE_AI_MODEL` | Optional | Defaults to `claude-opus-5-5` |
 | `POSTRULE_AI_EFFORT` | Optional | `low` / `medium` (default) / `high` |
 | `POSTRULE_ALLOW_OFFLINE_AI` | Optional | `true` allows the heuristic engine in production |
+| `POSTRULE_GITHUB_CLIENT_ID`, `POSTRULE_GITHUB_CLIENT_SECRET` | Your GitHub OAuth App / GitHub App | Enables **Continue with GitHub** |
+| `POSTRULE_NETLIFY_CLIENT_ID`, `POSTRULE_NETLIFY_CLIENT_SECRET` | Your Netlify OAuth app | Enables **Continue with Netlify** |
+| `POSTRULE_GITHUB_SCOPE` | Optional | Defaults to `repo read:user` |
+| `POSTRULE_SESSION_SECRET` | Optional | Key for the sign-in cookie (defaults to the client secret) |
+| `POSTRULE_PUBLIC_URL` | Optional | Forces the OAuth callback origin |
 
 ## Local development
 
