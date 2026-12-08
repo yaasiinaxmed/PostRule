@@ -140,7 +140,7 @@ export function GeneratedByBadge({ generatedBy, model }: { generatedBy: Generate
       : generatedBy === "offline_heuristic"
         ? "Offline heuristic (local dev)"
         : "Sample data";
-  return <span className="rounded-md bg-surface-2 px-1.5 py-0.5 text-[11px] font-medium text-muted">{label}</span>;
+  return <span className="shrink-0 whitespace-nowrap rounded-md bg-surface-2 px-1.5 py-0.5 text-[11px] font-medium text-muted">{label}</span>;
 }
 
 export function Tag({ children }: { children: ReactNode }) {
