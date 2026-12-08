@@ -326,7 +326,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-20 sm:px-6">{children}</main>
 
         <footer className="border-t border-border bg-surface">
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          {/* Extra bottom space keeps footer controls clear of Netlify's floating "Powered by Netlify" badge. */}
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pb-24 pt-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <a href="https://www.netlify.com" target="_blank" rel="noreferrer" className="flex items-center gap-2 text-fg" aria-label="Built on Netlify">
               <span className="text-muted">Built on</span>
               <NetlifyWordmark height={18} markColor="#05BDBA" />
