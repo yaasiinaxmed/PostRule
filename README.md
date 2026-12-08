@@ -72,11 +72,11 @@ Each result lists the rules it matched, findings, and a **Before you ship** chec
 
 ```mermaid
 flowchart LR
-  A[Incident or GitHub issue] -->|AI| B[Rule: invariant + how to verify]
-  B --> S[(Netlify Blobs / Netlify Database)]
+  A[Incident or GitHub issue] -->|Netlify AI Gateway| B[Rule: invariant + how to verify]
+  B --> S[(Netlify Database)]
   C[PR · commit · Netlify deploy] --> E{Check}
   S --> E
-  E -->|AI + guardrails| R[Safe · Needs review · High risk]
+  E -->|Netlify AI Gateway + guardrails| R[Safe · Needs review · High risk]
   R --> H[(History)]
 ```
 
@@ -91,9 +91,9 @@ flowchart LR
 | Netlify feature | How PostRule uses it |
 | --- | --- |
 | **Netlify Functions** (Next.js runtime) | All API routes: AI calls, GitHub and Netlify APIs, storage |
-| **Netlify Blobs** | Stores incidents, rules, and check history. Works on every plan. |
-| **Netlify Database** | Used instead of Blobs when available. Postgres schema and migrations are in `netlify/database/migrations`. |
-| **Netlify AI Gateway** | Used automatically when enabled. It injects `OPENAI_*` / `ANTHROPIC_*` credentials. |
+| **Netlify AI Gateway** | **Powers both core features**: turning an incident into a rule, and checking each change against the rules. Runs OpenAI `gpt-5.4-mini` with structured outputs, and no AI keys are stored on the site. |
+| **Netlify Database** | **Stores incidents, rules, and check history** in Postgres. It's provisioned on deploy, and the schema is in `netlify/database/migrations`. |
+| **Netlify Blobs** | Fallback storage for deploys without a database, so forks work on any plan. |
 | **Netlify OAuth** | **Continue with Netlify**, to list projects and deploys |
 | **Netlify API** | Reads deploys and their GitHub commits so they can be checked |
 
@@ -103,13 +103,13 @@ PostRule picks its storage automatically:
 1. **Postgres** when a connection string exists: `NETLIFY_DB_URL` from Netlify Database, or `DATABASE_URL` for local work.
 2. **Netlify Blobs** otherwise. It needs zero setup and works on every Netlify plan.
 
-Netlify Database needs a credit-based Netlify plan. To switch to it, run `npm install @netlify/database` (its presence makes Netlify provision the database on deploy) and redeploy.
+The live site runs on **Netlify Database**: the `@netlify/database` package makes Netlify provision Postgres on deploy and apply the migrations.
 
 ### AI
 
 | Provider | Enabled by | Default model |
 | --- | --- | --- |
-| OpenAI | `OPENAI_API_KEY` (or Netlify AI Gateway) | `gpt-5-mini`, low reasoning effort for low cost |
+| OpenAI | Netlify AI Gateway (or `OPENAI_API_KEY`) | `gpt-5.4-mini`, low reasoning effort for low cost |
 | Anthropic | `ANTHROPIC_API_KEY` / `AI_GATEWAY_API_KEY` (or Netlify AI Gateway) | `claude-opus-5-5` |
 
 Both use **structured outputs** (JSON schema), so responses are always well-formed. Set `POSTRULE_AI_PROVIDER` to choose a provider when both are available. In local development without a key, a clearly labeled offline keyword check keeps the app usable.
@@ -174,7 +174,7 @@ netlify env:set POSTRULE_NETLIFY_CLIENT_SECRET <secret> --secret
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` | Anthropic credentials (injected by Netlify AI Gateway when it's enabled) |
 | `AI_GATEWAY_API_KEY`, `AI_GATEWAY_BASE_URL` | Explicit Anthropic gateway credentials |
 | `POSTRULE_AI_PROVIDER` | `openai` or `anthropic` when both are available |
-| `POSTRULE_OPENAI_MODEL` | Default `gpt-5-mini` |
+| `POSTRULE_OPENAI_MODEL` | Default `gpt-5.4-mini` |
 | `POSTRULE_AI_MODEL` | Anthropic model, default `claude-opus-5-5` |
 | `POSTRULE_AI_EFFORT` | `low` / `medium` / `high` reasoning effort |
 | `NETLIFY_DB_URL` / `DATABASE_URL` | Postgres connection. When neither is set, Netlify Blobs is used. |
