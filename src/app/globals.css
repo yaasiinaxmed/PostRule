@@ -1,26 +1,99 @@
 @import "tailwindcss";
 
+/*
+ * PostRule theme — Netlify-inspired slate/teal-ink surfaces with a teal accent.
+ * Tokens are exposed to Tailwind via @theme so utilities like bg-ink-900,
+ * border-line, text-teal-400 and text-safe work everywhere.
+ */
+@theme {
+  --color-ink-950: #071217;
+  --color-ink-900: #0b1920;
+  --color-ink-850: #0e1e25;
+  --color-ink-800: #142832;
+  --color-ink-700: #1a3340;
+  --color-line: #1e3a47;
+  --color-line-strong: #2a4d5d;
+  --color-ink-50: #f0f7f9;
+  --color-ink-300: #9bb4be;
+  --color-ink-400: #7b97a3;
+
+  --color-teal-300: #2ce8d7;
+  --color-teal-400: #00c7b7;
+  --color-teal-500: #00ad9f;
+  --color-teal-950: #06302e;
+
+  --color-safe: #34d399;
+  --color-safe-bg: #0b2b22;
+  --color-review: #fbbf24;
+  --color-review-bg: #2e2408;
+  --color-risk: #fb7185;
+  --color-risk-bg: #3a1119;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: dark;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html,
+body {
+  background: var(--color-ink-900);
+  color: var(--color-ink-50);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  background-image:
+    radial-gradient(1200px 500px at 80% -10%, rgba(0, 199, 183, 0.08), transparent 60%),
+    radial-gradient(900px 400px at -10% 10%, rgba(44, 232, 215, 0.04), transparent 60%);
+  background-attachment: fixed;
+}
+
+::selection {
+  background: rgba(0, 199, 183, 0.35);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-teal-300);
+  outline-offset: 2px;
+}
+
+/* Subtle scrollbars that match the slate surfaces. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+
+.grid-backdrop {
+  background-image:
+    linear-gradient(rgba(30, 58, 71, 0.35) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(30, 58, 71, 0.35) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+@keyframes pr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pr-spin {
+  animation: pr-spin 0.9s linear infinite;
+}
+
+@keyframes pr-slide-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.pr-drawer {
+  animation: pr-slide-in 180ms ease-out;
 }
