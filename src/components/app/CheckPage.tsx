@@ -117,7 +117,9 @@ function CheckWorkspace({ url }: { url: string }) {
       <Spinner className="h-7 w-7 text-link" />
       <p className="font-semibold">Checking against {activeRules} rules…</p>
       <p className="text-sm text-muted">
-        {status?.ai.mode === "offline_heuristic" ? "Running the offline keyword check." : "Netlify AI Gateway is reviewing the change."}
+        {status?.ai.mode === "offline_heuristic"
+          ? "Running the offline keyword check."
+          : `${status?.ai.mode === "netlify_ai_gateway" ? "Netlify AI Gateway" : "AI"} (${status?.ai.model ?? "model"}) is reviewing the change.`}
       </p>
     </Card>
   ) : result ? (

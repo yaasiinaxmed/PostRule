@@ -20,7 +20,7 @@ const STEPS = [
   {
     n: "2",
     title: "Get a rule you can test",
-    body: "Netlify AI Gateway turns it into a rule with an invariant and a concrete check, saved in Netlify Database.",
+    body: "AI turns it into a rule with something that must always be true and a concrete way to check it, saved on Netlify.",
     href: "/rules",
     cta: "See your rules",
   },

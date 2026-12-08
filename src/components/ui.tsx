@@ -137,6 +137,8 @@ export function GeneratedByBadge({ generatedBy, model }: { generatedBy: Generate
   const label =
     generatedBy === "ai_gateway"
       ? `Netlify AI Gateway${model ? ` · ${model}` : ""}`
+      : generatedBy === "openai"
+        ? `OpenAI${model ? ` · ${model}` : ""}`
       : generatedBy === "offline_heuristic"
         ? "Offline heuristic (local dev)"
         : "Sample data";

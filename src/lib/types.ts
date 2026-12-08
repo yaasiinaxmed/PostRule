@@ -6,7 +6,8 @@ export type Severity = (typeof SEVERITIES)[number];
 export const VERDICTS = ["SAFE", "NEEDS_REVIEW", "HIGH_RISK"] as const;
 export type Verdict = (typeof VERDICTS)[number];
 
-export type GeneratedBy = "ai_gateway" | "offline_heuristic" | "seed";
+/** `ai_gateway`: Anthropic via Netlify AI Gateway; `openai`: OpenAI (direct or via the gateway). */
+export type GeneratedBy = "ai_gateway" | "openai" | "offline_heuristic" | "seed";
 
 export type BugSource = "manual" | "github_issue" | "seed";
 
@@ -115,7 +116,7 @@ export interface StatusReport {
   };
   ai: {
     configured: boolean;
-    mode: "netlify_ai_gateway" | "custom_gateway" | "offline_heuristic" | "unavailable";
+    mode: "netlify_ai_gateway" | "custom_gateway" | "openai" | "offline_heuristic" | "unavailable";
     model: string;
     message: string;
   };
