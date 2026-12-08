@@ -21,7 +21,10 @@ export interface ChangeDraft {
   truncationNote: string | null;
 }
 
-export type GitHubContextResult = { kind: "issue"; bug: BugDraft } | { kind: "pull" | "commit"; change: ChangeDraft };
+export type GitHubContextResult =
+  | { kind: "repo"; repo: GhRepoDetail }
+  | { kind: "issue"; bug: BugDraft }
+  | { kind: "pull" | "commit"; change: ChangeDraft };
 
 export interface GhUser {
   login: string;
@@ -37,6 +40,11 @@ export interface GhRepo {
   defaultBranch: string;
   openIssues: number;
   updatedAt: string;
+}
+
+export interface GhRepoDetail extends GhRepo {
+  stars: number;
+  language: string | null;
 }
 
 export interface GhIssue {

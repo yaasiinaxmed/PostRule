@@ -12,7 +12,7 @@ const bodySchema = z.union([
 ]);
 
 /**
- * Resolves a GitHub PR, commit, or issue into PostRule input.
+ * Resolves a GitHub repository, PR, commit, or issue URL into PostRule input.
  * Accepts a pasted public URL (no account needed) or a repo + ref selected in the GitHub drawer.
  */
 export async function POST(request: Request) {
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
       if (!parsed) {
         throw new HttpError(
           400,
-          "Paste a GitHub pull request, commit, or issue URL (e.g. https://github.com/owner/repo/pull/123).",
+          "Paste a GitHub repository, pull request, commit, or issue URL — e.g. https://github.com/owner/repo.",
           "INVALID_URL",
         );
       }

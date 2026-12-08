@@ -7,6 +7,7 @@ import type {
   GhIssue,
   GhPull,
   GhRepo,
+  GhRepoDetail,
   GhUser,
   GitHubContextResult,
 } from "./integration-types";
@@ -72,22 +73,30 @@ async function gh<T>(path: string, token: string | null): Promise<T> {
 // ---------- URL parsing ----------
 
 export type ParsedGitHubUrl =
+  | { kind: "repo"; repo: string }
   | { kind: "pull"; repo: string; number: number }
   | { kind: "issue"; repo: string; number: number }
   | { kind: "commit"; repo: string; sha: string };
 
 export function parseGitHubUrl(input: string): ParsedGitHubUrl | null {
+  const trimmed = input.trim().replace(/\/+$/, "");
+  // Bare "owner/name" (or "github.com/owner/name" without a scheme).
+  const bare = trimmed.replace(/^(?:www\.)?github\.com\//i, "").replace(/\.git$/i, "");
+  if (!/^https?:\/\//i.test(trimmed) && REPO_PATTERN.test(bare)) return { kind: "repo", repo: bare };
+
   let url: URL;
   try {
-    url = new URL(input.trim());
+    url = new URL(trimmed);
   } catch {
     return null;
   }
   if (url.hostname !== "github.com" && url.hostname !== "www.github.com") return null;
-  const [owner, name, type, ref, sub, subRef] = url.pathname.split("/").filter(Boolean);
-  if (!owner || !name || !type || !ref) return null;
-  const repo = `${owner}/${name}`;
+  const [owner, rawName, type, ref, sub, subRef] = url.pathname.split("/").filter(Boolean);
+  if (!owner || !rawName) return null;
+  const repo = `${owner}/${rawName.replace(/\.git$/i, "")}`;
   if (!REPO_PATTERN.test(repo)) return null;
+  // Repo home or any repo-level page (tree, pulls, issues, commits, …) resolves to the repo itself.
+  if (!type || !ref || !["pull", "issues", "commit"].includes(type)) return { kind: "repo", repo };
   if (type === "pull" && /^\d+$/.test(ref)) {
     // Commit inside a PR (…/pull/12/commits/<sha>) is treated as that commit.
     if (sub === "commits" && subRef && /^[0-9a-f]{7,40}$/i.test(subRef)) return { kind: "commit", repo, sha: subRef };
@@ -132,6 +141,26 @@ export async function listRepos(token: string): Promise<GhRepo[]> {
     openIssues: r.open_issues_count,
     updatedAt: r.updated_at,
   }));
+}
+
+interface RawRepoDetail extends RawRepo {
+  stargazers_count: number;
+  language: string | null;
+}
+
+export async function getRepo(repo: string, token: string | null): Promise<GhRepoDetail> {
+  const r = await gh<RawRepoDetail>(`/repos/${repo}`, token);
+  return {
+    fullName: r.full_name,
+    private: r.private,
+    description: r.description,
+    htmlUrl: r.html_url,
+    defaultBranch: r.default_branch,
+    openIssues: r.open_issues_count,
+    updatedAt: r.updated_at,
+    stars: r.stargazers_count,
+    language: r.language,
+  };
 }
 
 interface RawIssue {
@@ -337,6 +366,8 @@ export async function getCommitChange(repo: string, sha: string, token: string |
 
 export async function getContext(target: ParsedGitHubUrl, token: string | null): Promise<GitHubContextResult> {
   switch (target.kind) {
+    case "repo":
+      return { kind: "repo", repo: await getRepo(target.repo, token) };
     case "issue":
       return { kind: "issue", bug: await getIssueBug(target.repo, target.number, token) };
     case "pull":
