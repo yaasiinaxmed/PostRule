@@ -252,9 +252,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                 warn={status?.ai.mode === "offline_heuristic"}
                 title={status?.ai.message}
               />
-              <Link href="/brand" className="hover:text-fg">
-                Brand
-              </Link>
             </div>
           </div>
         </footer>

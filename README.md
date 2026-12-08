@@ -25,7 +25,6 @@ Built for **Netlify Unwrapped — Track 2 (Work tools)** on **Netlify Database**
 | **Rules** (`/rules`) | Search and filter rules by severity, turn them on or off, or delete them. You can also load sample data in one click. |
 | **Add an incident** (`/rules/new`) | Describe what broke, or import a GitHub issue. Netlify AI Gateway writes a rule: statement, invariant ("must always be true"), severity, how to verify, and match tags. The incident and the rule are saved together in Netlify Database. |
 | **History** (`/history`) | Every past check with its result, risk score, matched rules, and the model that produced it. |
-| **Brand** (`/brand`) | Three PostRule logo marks with a selector, the color palette, and SVG downloads. |
 
 GitHub and Netlify connections are **optional**. The official Netlify logo appears only on the Netlify integration and the "Built on Netlify" credit. PostRule keeps its own mark.
 
@@ -40,7 +39,6 @@ src/
       rules/page.tsx             Rule list
       rules/new/page.tsx         Incident → rule
       history/page.tsx           Past checks
-      brand/page.tsx             Logo marks, palette, badges
     icon.svg                     Favicon (Shield + Rule Bracket mark)
     api/
       status/                    GET  DB + AI Gateway status and counts
@@ -65,7 +63,7 @@ src/
     netlify.ts       Netlify API client, deploy → change context
   components/
     app/             App shell, pages, repo browser, drawers, rule/result views
-    brand/           3 SVG logo marks + selector
+    brand/           PostRule shield mark and wordmark
     logos.tsx        Official Netlify and GitHub marks (integration and credit only)
     ui.tsx           Buttons, inputs, cards, badges
 ```
