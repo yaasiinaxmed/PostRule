@@ -3,13 +3,16 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Wordmark } from "@/components/brand/BrandMark";
-import { api, errorMessage } from "@/lib/client-api";
+import { api, errorMessage, useToken } from "@/lib/client-api";
 import type { EvaluationRecord, RuleRecord, StatusReport } from "@/lib/types";
 import { Button } from "../ui";
 import { AuditPanel } from "./AuditPanel";
 import { BugToRulePanel } from "./BugToRulePanel";
 import { ChangeCheckPanel } from "./ChangeCheckPanel";
-import { EMPTY_BUG, EMPTY_CHANGE, type BugForm, type ChangeForm } from "./forms";
+import { GitHubGlyph, NetlifyGlyph } from "./ChangeCheckPanel";
+import { bugFromDraft, changeFromDraft, EMPTY_BUG, EMPTY_CHANGE, type BugForm, type ChangeForm } from "./forms";
+import { GitHubDrawer } from "./GitHubDrawer";
+import { NetlifyDrawer } from "./NetlifyDrawer";
 import { RulebookPanel } from "./RulebookPanel";
 
 type Tab = "rule" | "check" | "rulebook" | "audit";
@@ -46,6 +49,16 @@ export function Workbench() {
   const [bugForm, setBugForm] = useState<BugForm>(EMPTY_BUG);
   const [changeForm, setChangeForm] = useState<ChangeForm>(EMPTY_CHANGE);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [drawer, setDrawer] = useState<"github" | "netlify" | null>(null);
+  const [githubKind, setGithubKind] = useState<"issues" | "pulls" | "commits">("pulls");
+  const githubConnected = Boolean(useToken("github"));
+  const netlifyConnected = Boolean(useToken("netlify"));
+  const closeDrawer = useCallback(() => setDrawer(null), []);
+
+  function openGitHub(kind: "issues" | "pulls" | "commits") {
+    setGithubKind(kind);
+    setDrawer("github");
+  }
 
   const toast = useCallback((text: string, tone: Toast["tone"] = "ok") => {
     const id = Date.now() + Math.random();
@@ -141,6 +154,16 @@ export function Workbench() {
           </Link>
           <div className="flex flex-wrap items-center gap-2">
             <StatusPills status={status} />
+            <Button size="sm" onClick={() => openGitHub(tab === "rule" ? "issues" : "pulls")}>
+              <GitHubGlyph />
+              {githubConnected ? "GitHub" : "Connect GitHub"}
+              {githubConnected && <span className="h-1.5 w-1.5 rounded-full bg-teal-300" aria-label="connected" />}
+            </Button>
+            <Button size="sm" onClick={() => setDrawer("netlify")}>
+              <NetlifyGlyph />
+              {netlifyConnected ? "Netlify" : "Connect Netlify"}
+              {netlifyConnected && <span className="h-1.5 w-1.5 rounded-full bg-teal-300" aria-label="connected" />}
+            </Button>
             <Link href="/brand" className="rounded-md px-2 py-1.5 text-sm text-ink-300 hover:text-ink-50">
               Brand
             </Link>
@@ -216,7 +239,8 @@ export function Workbench() {
             setForm={setBugForm}
             aiMode={status?.ai.mode ?? null}
             dbReady={dbReady}
-            githubConnected={false}
+            githubConnected={githubConnected}
+            onOpenGitHub={() => openGitHub("issues")}
             onRuleCreated={(rule) => {
               setRules((list) => [rule, ...list]);
               toast("Rule saved to Netlify Database.");
@@ -231,8 +255,10 @@ export function Workbench() {
             aiMode={status?.ai.mode ?? null}
             dbReady={dbReady}
             activeRules={activeRules}
-            githubConnected={false}
-            netlifyConnected={false}
+            githubConnected={githubConnected}
+            netlifyConnected={netlifyConnected}
+            onOpenGitHub={() => openGitHub("pulls")}
+            onOpenNetlify={() => setDrawer("netlify")}
             onEvaluated={(evaluation) => setEvaluations((list) => [evaluation, ...list])}
           />
         </div>
@@ -258,6 +284,32 @@ export function Workbench() {
           <span>Tokens you connect stay in this browser tab and are never stored.</span>
         </div>
       </footer>
+
+      <GitHubDrawer
+        open={drawer === "github"}
+        onClose={closeDrawer}
+        kind={githubKind}
+        onKindChange={setGithubKind}
+        onUseBug={(bug) => {
+          setBugForm(bugFromDraft(bug));
+          setTab("rule");
+          toast("Issue loaded — review the fields, then synthesize the rule.");
+        }}
+        onUseChange={(change) => {
+          setChangeForm(changeFromDraft(change));
+          setTab("check");
+          toast("Change loaded — run the check when ready.");
+        }}
+      />
+      <NetlifyDrawer
+        open={drawer === "netlify"}
+        onClose={closeDrawer}
+        onUseChange={(change) => {
+          setChangeForm(changeFromDraft(change));
+          setTab("check");
+          toast("Deploy loaded — run the check when ready.");
+        }}
+      />
 
       <div className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-[min(92vw,380px)] flex-col gap-2" aria-live="polite">
         {toasts.map((t) => (
