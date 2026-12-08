@@ -2,34 +2,39 @@ import { connection } from "next/server";
 import { getAIConfig } from "@/lib/ai-config";
 import { resolveDatabaseEnv } from "@/lib/db";
 import { json } from "@/lib/http";
-import { getCounts } from "@/lib/repo";
+import { getCounts, storageBackend } from "@/lib/repo";
 import type { StatusReport } from "@/lib/types";
+
+const LABEL = { postgres: "Netlify Database", blobs: "Netlify Blobs" } as const;
 
 export async function GET() {
   await connection();
 
-  const dbEnv = resolveDatabaseEnv();
+  const backend = storageBackend();
+  const envVar = backend === "postgres" ? (resolveDatabaseEnv()?.envVar ?? null) : null;
   let database: StatusReport["database"];
-  if (!dbEnv) {
+  if (!backend) {
     database = {
+      backend: null,
       configured: false,
       connected: false,
       envVar: null,
-      message: "DATABASE_URL / NETLIFY_DB_URL is not set. Run `netlify dev` or deploy to Netlify to provision Netlify Database.",
+      message: "No storage configured. Deploy to Netlify (Netlify Blobs), run `netlify dev`, or set DATABASE_URL.",
       counts: null,
     };
   } else {
     try {
       const counts = await getCounts();
-      database = { configured: true, connected: true, envVar: dbEnv.envVar, message: "Netlify Database connected.", counts };
+      database = { backend, configured: true, connected: true, envVar, message: `${LABEL[backend]} connected.`, counts };
     } catch (error) {
       const reason = error instanceof Error ? error.message.split("\n")[0].slice(0, 160) : "unknown error";
-      console.error(`[postrule] database status check failed: ${reason}`);
+      console.error(`[postrule] storage status check failed: ${reason}`);
       database = {
+        backend,
         configured: true,
         connected: false,
-        envVar: dbEnv.envVar,
-        message: `Database configured via ${dbEnv.envVar} but the connection failed.`,
+        envVar,
+        message: `${LABEL[backend]} is configured but the connection failed.`,
         counts: null,
       };
     }

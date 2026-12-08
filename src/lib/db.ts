@@ -1,9 +1,9 @@
 import "server-only";
-import { getDatabase } from "@netlify/database";
+import { Pool } from "pg";
 import { SCHEMA_STATEMENTS } from "./schema";
 
 /**
- * Netlify Database access.
+ * Postgres access (Netlify Database, or any Postgres you point it at).
  *
  * Connection string resolution order:
  *   1. NETLIFY_DB_URL        – injected by Netlify Database (production, deploy previews, `netlify dev`)
@@ -15,7 +15,7 @@ const ENV_VARS = ["NETLIFY_DB_URL", "DATABASE_URL", "NETLIFY_DATABASE_URL"] as c
 export class DatabaseNotConfiguredError extends Error {
   constructor() {
     super(
-      "Netlify Database is not configured. Run `netlify dev` (which provisions a local database), or set DATABASE_URL / NETLIFY_DB_URL.",
+      "Storage is not configured. Deploy to Netlify (Netlify Blobs or Netlify Database), run `netlify dev`, or set DATABASE_URL.",
     );
     this.name = "DatabaseNotConfiguredError";
   }
@@ -61,9 +61,9 @@ function getState(): DbState {
   const existing = globalForDb.__postruleDb;
   if (existing && existing.connectionString === resolved.url) return existing;
 
-  const db = getDatabase({ connectionString: resolved.url });
+  const pool = new Pool({ connectionString: resolved.url, max: 5, idleTimeoutMillis: 10_000 });
   const state: DbState = {
-    pool: db.pool as unknown as PoolLike,
+    pool: pool as unknown as PoolLike,
     connectionString: resolved.url,
     schemaReady: null,
   };

@@ -105,6 +105,8 @@ export interface EvaluationRecord extends EvaluationResult {
 
 export interface StatusReport {
   database: {
+    /** Where PostRule stores data: Postgres (Netlify Database) or Netlify Blobs. */
+    backend: "postgres" | "blobs" | null;
     configured: boolean;
     connected: boolean;
     envVar: string | null;
