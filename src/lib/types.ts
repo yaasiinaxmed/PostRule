@@ -6,7 +6,7 @@ export type Severity = (typeof SEVERITIES)[number];
 export const VERDICTS = ["SAFE", "NEEDS_REVIEW", "HIGH_RISK"] as const;
 export type Verdict = (typeof VERDICTS)[number];
 
-/** `ai_gateway`: Anthropic via Netlify AI Gateway; `openai`: OpenAI (direct or via the gateway). */
+/** `ai_gateway`: any model via Netlify AI Gateway (or Anthropic direct); `openai`: OpenAI called directly. */
 export type GeneratedBy = "ai_gateway" | "openai" | "offline_heuristic" | "seed";
 
 export type BugSource = "manual" | "github_issue" | "seed";

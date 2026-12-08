@@ -75,7 +75,7 @@ export function getAIConfig(): AIConfig {
       baseURL: creds.baseURL,
       model,
       mode: viaNetlify ? "netlify_ai_gateway" : provider === "openai" ? "openai" : "custom_gateway",
-      generatedBy: provider === "openai" ? "openai" : "ai_gateway",
+      generatedBy: viaNetlify || provider === "anthropic" ? "ai_gateway" : "openai",
       offlineAllowed,
       message: viaNetlify ? `Netlify AI Gateway connected (${vendor} ${model}).` : `${vendor} connected (${model}).`,
     };
