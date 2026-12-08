@@ -33,8 +33,9 @@
   color-scheme: light;
 }
 
+/* Dark theme: follows the system unless the viewer picked Light or Dark (html[data-theme]). */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --pr-bg: #0f1113;
     --pr-surface: #181a1c;
     --pr-surface-2: #1f2225;
@@ -60,7 +61,37 @@
 
     --pr-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
     color-scheme: dark;
+  
   }
+}
+
+:root[data-theme="dark"] {
+  --pr-bg: #0f1113;
+  --pr-surface: #181a1c;
+  --pr-surface-2: #1f2225;
+  --pr-surface-3: #2a2d31;
+  --pr-border: #2c3035;
+  --pr-border-strong: #3d4248;
+  --pr-fg: #f4f5f6;
+  --pr-muted: #b3b9be;
+  --pr-subtle: #858c93;
+
+  --pr-accent: #32e6e2;
+  --pr-accent-hover: #5eeeea;
+  --pr-accent-ink: #0d1b1e;
+  --pr-link: #32e6e2;
+  --pr-accent-soft: #10302f;
+
+  --pr-safe: #4ade80;
+  --pr-safe-bg: #102a1c;
+  --pr-review: #fbbf24;
+  --pr-review-bg: #2d2309;
+  --pr-risk: #fb7185;
+  --pr-risk-bg: #3a1119;
+
+  --pr-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  color-scheme: dark;
+
 }
 
 @theme inline {
@@ -117,19 +148,4 @@ body {
 
 .pr-spin {
   animation: pr-spin 0.9s linear infinite;
-}
-
-@keyframes pr-slide-in {
-  from {
-    transform: translateX(16px);
-    opacity: 0;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-.pr-drawer {
-  animation: pr-slide-in 160ms ease-out;
 }

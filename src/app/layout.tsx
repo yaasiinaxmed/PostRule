@@ -30,9 +30,15 @@ export const viewport: Viewport = {
   colorScheme: "light dark",
 };
 
+const THEME_SCRIPT = `try{var t=localStorage.getItem("postrule.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        {/* Applies a saved Light/Dark choice before first paint (System needs no attribute). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col bg-bg text-fg">{children}</body>
     </html>
   );
