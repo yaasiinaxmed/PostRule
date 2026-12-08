@@ -80,21 +80,18 @@ export function heuristicEvaluation(change: ChangeInput, rules: RuleRecord[]): E
   const findings: Finding[] = [];
 
   for (const rule of rules) {
-    const ruleTokens = new Set([
-      ...rule.tags.flatMap((t) => tokenize(t)),
-      ...tokenize(rule.area),
-      ...topKeywords(`${rule.title} ${rule.statement}`, 8),
-    ]);
-    const overlap = [...ruleTokens].filter((t) => changeTokens.has(t));
-    const tagHits = rule.tags.filter((t) => tokenize(t).some((tt) => changeTokens.has(tt)));
-    if (overlap.length === 0) continue;
-    const relevance: MatchedRule["relevance"] = tagHits.length >= 2 || overlap.length >= 3 ? "DIRECT" : "PARTIAL";
+    // Match on the rule's curated tags (plus its area) — statement prose is too generic for keyword matching.
+    const keywords = new Set([...rule.tags, rule.area].flatMap((t) => tokenize(t)).filter((t) => t.length >= 4));
+    const hits = [...keywords].filter((t) => changeTokens.has(t));
+    if (hits.length === 0) continue;
+    const relevance: MatchedRule["relevance"] = hits.length >= 3 ? "DIRECT" : "PARTIAL";
+    if (relevance === "PARTIAL" && hits.length === 1 && rule.severity === "LOW") continue;
     matchedRules.push({
       ruleId: rule.id,
       ruleTitle: rule.title,
       severity: rule.severity,
       relevance,
-      reason: `Change mentions ${overlap.slice(0, 5).join(", ")} — keywords tied to this rule.`,
+      reason: `Change mentions ${hits.slice(0, 5).join(", ")} — tags tied to this rule.`,
     });
     findings.push({
       severity: relevance === "DIRECT" ? rule.severity : rule.severity === "HIGH" ? "MEDIUM" : "LOW",

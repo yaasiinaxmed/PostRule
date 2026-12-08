@@ -148,7 +148,7 @@ interface RawIssue {
 }
 
 export async function listIssues(repo: string, token: string | null): Promise<GhIssue[]> {
-  const issues = await gh<RawIssue[]>(`/repos/${repo}/issues?state=all&sort=updated&per_page=40`, token);
+  const issues = await gh<RawIssue[]>(`/repos/${repo}/issues?state=all&sort=updated&per_page=100`, token);
   return issues
     .filter((i) => !i.pull_request)
     .map((i) => ({
