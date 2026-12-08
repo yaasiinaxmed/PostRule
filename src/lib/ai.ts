@@ -45,7 +45,7 @@ const EvaluationOutput = z.object({
   summary: z.string().describe("2–3 sentence explanation of the verdict for the change author."),
   matched_rules: z.array(
     z.object({
-      rule_id: z.string().describe("Exact id of a rule from the provided rulebook."),
+      rule_id: z.string().describe("Exact id of a rule from the provided rulebook, such as R2."),
       relevance: z.enum(["DIRECT", "PARTIAL"]),
       reason: z.string().describe("How this change touches or violates the rule."),
     }),
@@ -55,7 +55,7 @@ const EvaluationOutput = z.object({
       severity: z.enum(SEVERITIES),
       title: z.string(),
       detail: z.string(),
-      rule_id: z.string().describe("Related rule id, or an empty string if not tied to a rule."),
+      rule_id: z.string().describe("Related rule id from the rulebook (such as R2), or an empty string if not tied to a rule."),
     }),
   ),
   checklist: z.array(z.string()).describe("2–6 concrete pre-ship steps, most important first."),
@@ -246,8 +246,9 @@ export async function evaluateChange(change: ChangeInput, rules: RuleRecord[]): 
     return { value: heuristicEvaluation(change, rules), generatedBy: "offline_heuristic", model: null };
   }
 
-  const rulebook = rules.map((r) => ({
-    id: r.id,
+  // Short ids (R1, R2, …) are far harder for a model to garble than UUIDs; they map back on the server.
+  const rulebook = rules.map((r, i) => ({
+    id: ruleAlias(i),
     title: r.title,
     statement: r.statement,
     invariant: r.invariant,
@@ -284,12 +285,25 @@ Evaluate the change against the rulebook.`;
   return { value: normalizeEvaluation(out, rules), generatedBy: config.generatedBy, model: config.model };
 }
 
+const ruleAlias = (index: number) => `R${index + 1}`;
+
+/** Resolves a model-provided rule reference (alias, stored id, or exact title) to a stored rule. */
+function ruleResolver(rules: RuleRecord[]) {
+  const lookup = new Map<string, RuleRecord>();
+  rules.forEach((r, i) => {
+    lookup.set(r.id.toLowerCase(), r);
+    lookup.set(r.title.trim().toLowerCase(), r);
+    lookup.set(ruleAlias(i).toLowerCase(), r);
+  });
+  return (ref: string) => lookup.get(ref.trim().replace(/^\[|\]$/g, "").toLowerCase()) ?? null;
+}
+
 /** Grounds model output in the stored rulebook and applies deterministic guardrails. */
 function normalizeEvaluation(out: z.infer<typeof EvaluationOutput>, rules: RuleRecord[]): EvaluationResult {
-  const byId = new Map(rules.map((r) => [r.id, r]));
+  const resolve = ruleResolver(rules);
   const seen = new Set<string>();
   const matchedRules = out.matched_rules.flatMap((m) => {
-    const rule = byId.get(m.rule_id.trim());
+    const rule = resolve(m.rule_id);
     if (!rule || seen.has(rule.id)) return [];
     seen.add(rule.id);
     return [{ ruleId: rule.id, ruleTitle: rule.title, severity: rule.severity, relevance: m.relevance, reason: m.reason.trim() }];
@@ -298,7 +312,7 @@ function normalizeEvaluation(out: z.infer<typeof EvaluationOutput>, rules: RuleR
     severity: f.severity,
     title: f.title.trim(),
     detail: f.detail.trim(),
-    ruleId: byId.has(f.rule_id.trim()) ? f.rule_id.trim() : null,
+    ruleId: resolve(f.rule_id)?.id ?? null,
   }));
 
   let verdict = out.verdict;
