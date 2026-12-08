@@ -161,7 +161,7 @@ netlify deploy --build --prod     # first production deploy provisions Netlify D
 netlify deploy --build --prod     # redeploy so functions pick up the gateway variables, then check /api/status
 ```
 
-AI Gateway requires a credit-based Netlify plan (Free, Personal, or Pro) and activates after the first production deploy.
+Netlify Database and AI Gateway both require a **credit-based** Netlify plan (Free, Personal, or Pro). On a legacy plan the build stops at *Netlify Database setup* with `database feature not available for this account`. To fix this, switch the team to a credit-based plan under *Team settings → Billing*, then deploy again. AI Gateway activates after the first production deploy.
 
 ## License
 
