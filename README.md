@@ -29,10 +29,10 @@
 
 <p align="center">
   <a href="https://postrule.netlify.app/postrule-demo.mp4">
-    <img src="docs/demo/poster.jpg" alt="Watch the 2-minute PostRule demo" width="880" />
+    <img src="docs/demo/poster.jpg" alt="Watch the PostRule demo with voiceover" width="880" />
   </a>
   <br />
-  <sub>▶ <a href="https://postrule.netlify.app/postrule-demo.mp4"><strong>Watch the 2-minute demo</strong></a>: incident → rule → High risk check → real pull request → history → GitHub and Netlify sign-in</sub>
+  <sub>▶ <a href="https://postrule.netlify.app/postrule-demo.mp4"><strong>Watch the demo</strong></a> (2:48, with voiceover): incident → rule → High risk check → real pull request → history → GitHub and Netlify sign-in</sub>
 </p>
 
 ---
