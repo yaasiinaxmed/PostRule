@@ -31,7 +31,7 @@ export function RepoBrowser({ repo, selectedUrl }: { repo: GhRepoDetail; selecte
   useEffect(() => {
     if (lists[kind] !== undefined || listError) return;
     let cancelled = false;
-    api<Partial<Lists>>(`/api/github/${kind}?repo=${encodeURIComponent(repo.fullName)}`, { tokens: ["github"] })
+    api<Partial<Lists>>(`/api/github/${kind}?repo=${encodeURIComponent(repo.fullName)}`)
       .then((data) => {
         if (!cancelled) setLists((prev) => ({ ...prev, [kind]: data[kind] ?? [] }));
       })
@@ -50,7 +50,6 @@ export function RepoBrowser({ repo, selectedUrl }: { repo: GhRepoDetail; selecte
       const result = await api<GitHubContextResult>("/api/github/context", {
         method: "POST",
         body: { repo: repo.fullName, kind: contextKind, ref },
-        tokens: ["github"],
       });
       if (result.kind === "issue") {
         setBugForm(bugFromDraft(result.bug));

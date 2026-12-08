@@ -20,12 +20,12 @@ const DIFF_BUDGET = 60_000;
 export const REPO_PATTERN = /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/;
 
 /**
- * The optional GitHub token: a personal access token sent in a header, or the sealed
- * "Continue with GitHub" cookie. Only forwarded to api.github.com — never logged, never stored.
+ * The GitHub token from the sealed "Continue with GitHub" cookie, if the user connected.
+ * Only forwarded to api.github.com — never logged, never stored.
  */
 export function githubToken(request: Request): string | null {
-  const token = request.headers.get("x-github-token")?.trim();
-  if (!token) return cookieToken(request, "github");
+  const token = cookieToken(request, "github");
+  if (!token) return null;
   if (token.length > 400 || /\s/.test(token)) throw new HttpError(400, "That GitHub token doesn't look valid.", "BAD_TOKEN");
   return token;
 }

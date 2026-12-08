@@ -1,17 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Wordmark } from "@/components/brand/BrandMark";
 import { GitHubMark, NetlifyMark, NetlifyWordmark } from "@/components/logos";
-import { api, errorMessage, useToken, writeToken, type TokenKind } from "@/lib/client-api";
+import { api, errorMessage, type Provider } from "@/lib/client-api";
 import type { IntegrationSession } from "@/lib/integration-types";
 import type { EvaluationRecord, RuleRecord, StatusReport } from "@/lib/types";
-import { Button } from "../ui";
+import { buttonClass } from "../ui";
 import { EMPTY_BUG, EMPTY_CHANGE, type BugForm, type ChangeForm } from "./forms";
-import { GitHubDrawer } from "./GitHubDrawer";
-import { NetlifyDrawer } from "./NetlifyDrawer";
+import { ThemeSwitcher } from "./ThemeSwitcher";
 
 interface Toast {
   id: number;
@@ -40,10 +39,11 @@ interface AppState {
   githubConnected: boolean;
   netlifyConnected: boolean;
   /** Which "Continue with …" sign-ins this deployment offers. */
-  oauth: Record<TokenKind, boolean>;
-  /** Sends the browser to the provider's consent screen, then back to the current page. */
-  signIn: (provider: TokenKind) => void;
-  disconnect: (provider: TokenKind) => Promise<void>;
+  oauth: Record<Provider, boolean>;
+  /** Sends the browser to the provider's consent screen, then back to `next` (default: the current page). */
+  signIn: (provider: Provider, next?: string) => void;
+  disconnect: (provider: Provider) => Promise<void>;
+  /** Opens the Connect GitHub page, returning here afterwards. */
   openGitHub: () => void;
   openNetlify: () => void;
   toast: (text: string, tone?: Toast["tone"]) => void;
@@ -78,10 +78,10 @@ const NO_SESSION: IntegrationSession = {
   netlify: { available: false, connected: false },
 };
 
-const PROVIDER_LABEL: Record<TokenKind, string> = { github: "GitHub", netlify: "Netlify" };
+const PROVIDER_LABEL: Record<Provider, string> = { github: "GitHub", netlify: "Netlify" };
 
 /** Turns the ?connected / ?auth_error flag the sign-in callback adds into a message. */
-function signInOutcome(search: string): { provider: TokenKind; ok: boolean; text: string } | null {
+function signInOutcome(search: string): { provider: Provider; ok: boolean; text: string } | null {
   const params = new URLSearchParams(search);
   const connected = params.get("connected");
   if (connected === "github" || connected === "netlify") {
@@ -89,10 +89,10 @@ function signInOutcome(search: string): { provider: TokenKind; ok: boolean; text
   }
   const failure = params.get("auth_error");
   if (!failure) return null;
-  const provider: TokenKind = failure.startsWith("netlify") ? "netlify" : "github";
+  const provider: Provider = failure.startsWith("netlify") ? "netlify" : "github";
   const name = PROVIDER_LABEL[provider];
   const text = failure.endsWith("_not_configured")
-    ? `Sign in with ${name} isn't set up on this site yet. You can connect with a personal access token instead.`
+    ? `Sign in with ${name} isn't set up on this site yet.`
     : failure.endsWith("_denied")
       ? `${name} access wasn't granted.`
       : failure.endsWith("_state")
@@ -109,6 +109,7 @@ const NAV = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [status, setStatus] = useState<StatusReport | null>(null);
   const [rules, setRules] = useState<RuleRecord[]>([]);
   const [evaluations, setEvaluations] = useState<EvaluationRecord[]>([]);
@@ -117,10 +118,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [bugForm, setBugForm] = useState<BugForm>(EMPTY_BUG);
   const [changeForm, setChangeForm] = useState<ChangeForm>(EMPTY_CHANGE);
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const [drawer, setDrawer] = useState<"github" | "netlify" | null>(null);
   const [session, setSession] = useState<IntegrationSession>(NO_SESSION);
-  const githubConnected = Boolean(useToken("github")) || session.github.connected;
-  const netlifyConnected = Boolean(useToken("netlify")) || session.netlify.connected;
+  const githubConnected = session.github.connected;
+  const netlifyConnected = session.netlify.connected;
 
   const toast = useCallback((text: string, tone: Toast["tone"] = "ok") => {
     const id = Date.now() + Math.random();
@@ -173,26 +173,23 @@ export function AppShell({ children }: { children: ReactNode }) {
         url.searchParams.delete("auth_error");
         window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
         toast(outcome.text, outcome.ok ? "ok" : "error");
-        // Show the repo / project picker right away, unless the user came back to a page they were checking.
-        if (!url.searchParams.has("url") || !outcome.ok) setDrawer(outcome.provider);
       })
       .catch(() => {
-        // Session check failing only hides "Continue with …"; token connections still work.
+        // A failed session check just leaves GitHub and Netlify shown as not connected.
       });
     return () => {
       cancelled = true;
     };
   }, [toast]);
 
-  const signIn = useCallback((provider: TokenKind) => {
-    const next = window.location.pathname + window.location.search;
+  const signIn = useCallback((provider: Provider, nextPath?: string) => {
+    const next = nextPath ?? window.location.pathname + window.location.search;
     // Full-page navigation: the start route redirects to the provider's consent screen.
     window.location.assign(new URL(`/api/auth/${provider}/start?next=${encodeURIComponent(next)}`, window.location.origin).href);
   }, []);
 
   const disconnect = useCallback(
-    async (provider: TokenKind) => {
-      writeToken(provider, null);
+    async (provider: Provider) => {
       setSession((s) => ({ ...s, [provider]: { ...s[provider], connected: false } }));
       try {
         await api(`/api/auth/${provider}/logout`, { method: "POST" });
@@ -247,7 +244,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     [toast],
   );
 
-  const closeDrawer = useCallback(() => setDrawer(null), []);
+  const openConnect = useCallback(
+    (provider: Provider) => {
+      const here = window.location.pathname + window.location.search;
+      const next = here === "/" || here.startsWith("/connect") ? "" : `?next=${encodeURIComponent(here)}`;
+      router.push(`/connect/${provider}${next}`);
+    },
+    [router],
+  );
 
   const value = useMemo<AppState>(
     () => ({
@@ -273,11 +277,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       oauth: { github: session.github.available, netlify: session.netlify.available },
       signIn,
       disconnect,
-      openGitHub: () => setDrawer("github"),
-      openNetlify: () => setDrawer("netlify"),
+      openGitHub: () => openConnect("github"),
+      openNetlify: () => openConnect("netlify"),
       toast,
     }),
-    [status, rules, evaluations, loading, seeding, refresh, seed, toggleRule, deleteRule, bugForm, changeForm, githubConnected, netlifyConnected, session, signIn, disconnect, toast],
+    [status, rules, evaluations, loading, seeding, refresh, seed, toggleRule, deleteRule, bugForm, changeForm, githubConnected, netlifyConnected, session, signIn, disconnect, openConnect, toast],
   );
 
   return (
@@ -294,17 +298,19 @@ export function AppShell({ children }: { children: ReactNode }) {
               ))}
             </nav>
             <div className="ml-auto flex items-center gap-2">
-              <ConnectButton
+              <ConnectLink
+                href="/connect/github"
                 label="GitHub"
                 connected={githubConnected}
+                active={pathname.startsWith("/connect/github")}
                 icon={<GitHubMark size={15} />}
-                onClick={() => setDrawer("github")}
               />
-              <ConnectButton
+              <ConnectLink
+                href="/connect/netlify"
                 label="Netlify"
                 connected={netlifyConnected}
+                active={pathname.startsWith("/connect/netlify")}
                 icon={<NetlifyMark size={15} className="text-[#05BDBA]" />}
-                onClick={() => setDrawer("netlify")}
               />
             </div>
           </div>
@@ -325,21 +331,24 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="text-muted">Built on</span>
               <NetlifyWordmark height={18} markColor="#05BDBA" />
             </a>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-              <ServiceDot label="Netlify Database" ok={status ? status.database.connected : null} title={status?.database.message} />
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
               <ServiceDot
-                label="Netlify AI Gateway"
-                ok={status ? status.ai.mode === "netlify_ai_gateway" || status.ai.mode === "custom_gateway" : null}
+                label={status?.database.backend === "blobs" ? "Netlify Blobs" : "Netlify Database"}
+                ok={status ? status.database.connected : null}
+                title={status?.database.message}
+              />
+              <ServiceDot
+                label={AI_LABEL[status?.ai.mode ?? "netlify_ai_gateway"]}
+                ok={status ? status.ai.configured : null}
                 warn={status?.ai.mode === "offline_heuristic"}
                 title={status?.ai.message}
               />
+              <ThemeSwitcher />
             </div>
           </div>
         </footer>
       </div>
 
-      <GitHubDrawer open={drawer === "github"} onClose={closeDrawer} />
-      <NetlifyDrawer open={drawer === "netlify"} onClose={closeDrawer} />
 
       <div className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-[min(92vw,380px)] flex-col gap-2" aria-live="polite">
         {toasts.map((t) => (
@@ -371,13 +380,38 @@ function NavLink({ href, label, active }: { href: string; label: string; active:
   );
 }
 
-function ConnectButton({ label, connected, icon, onClick }: { label: string; connected: boolean; icon: ReactNode; onClick: () => void }) {
+const AI_LABEL: Record<StatusReport["ai"]["mode"], string> = {
+  netlify_ai_gateway: "Netlify AI Gateway",
+  custom_gateway: "Anthropic",
+  openai: "OpenAI",
+  offline_heuristic: "Offline AI (local)",
+  unavailable: "AI not configured",
+};
+
+function ConnectLink({
+  href,
+  label,
+  connected,
+  active,
+  icon,
+}: {
+  href: string;
+  label: string;
+  connected: boolean;
+  active: boolean;
+  icon: ReactNode;
+}) {
   return (
-    <Button size="sm" onClick={onClick} aria-label={connected ? `${label} connected` : `Connect ${label}`}>
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      aria-label={connected ? `${label} connected` : `Connect ${label}`}
+      className={buttonClass("secondary", "sm", active ? "bg-surface-2" : "")}
+    >
       {icon}
       <span className="hidden sm:inline">{connected ? label : `Connect ${label}`}</span>
       {connected && <span className="h-1.5 w-1.5 rounded-full bg-safe" aria-hidden />}
-    </Button>
+    </Link>
   );
 }
 

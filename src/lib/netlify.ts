@@ -8,16 +8,12 @@ const API = "https://api.netlify.com/api/v1";
 export const NETLIFY_ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
 
 /**
- * Netlify token: a personal access token sent in a header, or the sealed "Continue with Netlify"
- * cookie. Forwarded to api.netlify.com only — never logged, never stored.
+ * Netlify token from the sealed "Continue with Netlify" cookie.
+ * Forwarded to api.netlify.com only — never logged, never stored.
  */
 export function requireNetlifyToken(request: Request): string {
-  const token = request.headers.get("x-netlify-token")?.trim();
-  if (!token) {
-    const fromCookie = cookieToken(request, "netlify");
-    if (fromCookie) return fromCookie;
-    throw new HttpError(401, "Connect Netlify first.", "NO_TOKEN");
-  }
+  const token = cookieToken(request, "netlify");
+  if (!token) throw new HttpError(401, "Connect Netlify first.", "NO_TOKEN");
   if (token.length > 400 || /\s/.test(token)) throw new HttpError(400, "That Netlify token doesn't look valid.", "BAD_TOKEN");
   return token;
 }

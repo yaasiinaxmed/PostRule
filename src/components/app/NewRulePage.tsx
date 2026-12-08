@@ -31,7 +31,6 @@ export function NewRulePage() {
       const result = await api<GitHubContextResult>("/api/github/context", {
         method: "POST",
         body: { url: issueUrl.trim() },
-        tokens: ["github"],
       });
       if (result.kind !== "issue") {
         setError("That link isn't an issue. Paste repos, pull requests, and commits on the Check a change page.");

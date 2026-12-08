@@ -39,7 +39,7 @@ function CheckWorkspace({ url }: { url: string }) {
   useEffect(() => {
     if (!url) return;
     let cancelled = false;
-    api<GitHubContextResult>("/api/github/context", { method: "POST", body: { url }, tokens: ["github"] })
+    api<GitHubContextResult>("/api/github/context", { method: "POST", body: { url } })
       .then((data) => {
         if (cancelled) return;
         if (data.kind === "repo") {

@@ -1,55 +1,7 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-
-export type TokenKind = "github" | "netlify";
-
-const TOKEN_KEYS: Record<TokenKind, string> = {
-  github: "postrule.github-token",
-  netlify: "postrule.netlify-token",
-};
-
-const TOKEN_EVENT = "postrule:tokens";
-
-/**
- * Integration tokens live only in this tab's sessionStorage (cleared when the tab closes).
- * They are sent per request in a header and forwarded by PostRule's server to GitHub/Netlify —
- * never persisted in Netlify Database or logged.
- */
-export function readToken(kind: TokenKind): string | null {
-  try {
-    return window.sessionStorage.getItem(TOKEN_KEYS[kind]);
-  } catch {
-    return null;
-  }
-}
-
-export function writeToken(kind: TokenKind, value: string | null) {
-  try {
-    if (value) window.sessionStorage.setItem(TOKEN_KEYS[kind], value);
-    else window.sessionStorage.removeItem(TOKEN_KEYS[kind]);
-  } catch {
-    // sessionStorage unavailable: the token simply won't survive a reload.
-  }
-  window.dispatchEvent(new Event(TOKEN_EVENT));
-}
-
-function subscribe(onChange: () => void) {
-  window.addEventListener(TOKEN_EVENT, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(TOKEN_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
-  };
-}
-
-export function useToken(kind: TokenKind): string | null {
-  return useSyncExternalStore(
-    subscribe,
-    () => readToken(kind),
-    () => null,
-  );
-}
+/** Services PostRule can connect to with "Continue with …" sign-in. */
+export type Provider = "github" | "netlify";
 
 export class ApiError extends Error {
   constructor(
@@ -65,18 +17,12 @@ export class ApiError extends Error {
 interface ApiOptions {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
-  /** Attach the stored GitHub and/or Netlify token headers. */
-  tokens?: TokenKind[];
   signal?: AbortSignal;
 }
 
 export async function api<T>(path: string, options: ApiOptions = {}): Promise<T> {
   const headers: Record<string, string> = {};
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
-  for (const kind of options.tokens ?? []) {
-    const token = readToken(kind);
-    if (token) headers[kind === "github" ? "x-github-token" : "x-netlify-token"] = token;
-  }
 
   let response: Response;
   try {
