@@ -7,73 +7,58 @@ export const MARK_STORAGE_KEY = "postrule.brand-mark";
 
 type MarkProps = SVGProps<SVGSVGElement> & { size?: number; title?: string };
 
-const TEAL = "#00C7B7";
-const MINT = "#2CE8D7";
-const INK = "#F0F7F9";
-const SURFACE = "#0E1E25";
-const BORDER = "#1E3A47";
+/** Teal that reads well on both themes (resolves to the theme's link color). */
+const ACCENT = "var(--pr-link, #00807C)";
 
 /**
- * Concept 1 (primary): Shield + Rule Bracket.
- * A shield (protection before shipping) enclosing square brackets (a rule /
- * code boundary) with a check stroke (the verified invariant).
+ * Primary mark: Shield + Rule Bracket.
+ * A shield (protection before shipping) around square brackets (a rule) closed by a check.
+ * Strokes use currentColor so the mark follows the surrounding text color.
  */
-export function ShieldBracketMark({ size = 32, title = "PostRule", ...props }: MarkProps) {
+export function ShieldBracketMark({ size = 28, title = "PostRule", ...props }: MarkProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" fill="none" role="img" aria-label={title} {...props}>
       <title>{title}</title>
       <path
-        d="M32 4.5 55.5 12.5V30c0 14.6-9.9 25.2-23.5 29.5C18.4 55.2 8.5 44.6 8.5 30V12.5L32 4.5Z"
-        fill={SURFACE}
-        stroke={TEAL}
-        strokeWidth="4"
+        d="M32 5 55 12.8V30c0 14.3-9.7 24.7-23 29C18.7 54.7 9 44.3 9 30V12.8L32 5Z"
+        stroke="currentColor"
+        strokeWidth="4.5"
         strokeLinejoin="round"
       />
-      <path d="M24.5 21.5H19.5V42.5H24.5" stroke={INK} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M39.5 21.5H44.5V42.5H39.5" stroke={INK} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M26 32.5 30.5 37 38.5 27.5" stroke={MINT} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M25 21.5H20V42.5H25" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M39 21.5H44V42.5H39" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M26.5 32.5 30.5 36.5 38 28" stroke={ACCENT} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
-/**
- * Concept 2: Postmortem Ledger.
- * A folded postmortem page whose last line becomes a teal "rule" ending in a
- * gate node: the incident write-up turned into an enforceable line.
- */
-export function LedgerRuleMark({ size = 32, title = "PostRule", ...props }: MarkProps) {
+/** Alternate mark: Postmortem Ledger — a page whose last line becomes a rule. */
+export function LedgerRuleMark({ size = 28, title = "PostRule", ...props }: MarkProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" fill="none" role="img" aria-label={title} {...props}>
       <title>{title}</title>
-      <path d="M14 6.5H39.5L50 17V57.5H14V6.5Z" fill={SURFACE} stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
-      <path d="M39.5 6.5V17H50" stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
-      <path d="M21 27H43" stroke={BORDER} strokeWidth="3.5" strokeLinecap="round" />
-      <path d="M21 35H43" stroke={BORDER} strokeWidth="3.5" strokeLinecap="round" />
-      <path d="M21 46H35" stroke={TEAL} strokeWidth="4.5" strokeLinecap="round" />
-      <circle cx="42" cy="46" r="4" fill={MINT} />
+      <path d="M14 6.5H39.5L50 17V57.5H14V6.5Z" stroke="currentColor" strokeWidth="4" strokeLinejoin="round" />
+      <path d="M39.5 6.5V17H50" stroke="currentColor" strokeWidth="4" strokeLinejoin="round" />
+      <path d="M21 28H43M21 36H43" stroke="currentColor" strokeOpacity="0.35" strokeWidth="4" strokeLinecap="round" />
+      <path d="M21 46H35" stroke={ACCENT} strokeWidth="4.5" strokeLinecap="round" />
+      <circle cx="42" cy="46" r="4" fill={ACCENT} />
     </svg>
   );
 }
 
-/**
- * Concept 3: P-Rule Monogram.
- * A geometric "P" drawn as an open bracket, underlined by a teal rule bar —
- * compact and legible at favicon sizes.
- */
-export function PMonogramMark({ size = 32, title = "PostRule", ...props }: MarkProps) {
+/** Alternate mark: P-Rule Monogram — a bracket-built "P" over a rule bar. */
+export function PMonogramMark({ size = 28, title = "PostRule", ...props }: MarkProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" fill="none" role="img" aria-label={title} {...props}>
       <title>{title}</title>
-      <rect x="3" y="3" width="58" height="58" rx="14" fill={SURFACE} stroke={BORDER} strokeWidth="2" />
       <path
-        d="M22 46V15H35.5C42 15 46 19.2 46 25.5S42 36 35.5 36H22"
-        stroke={INK}
-        strokeWidth="5"
+        d="M20 48V12H35C42.5 12 47 16.8 47 24S42.5 36 35 36H20"
+        stroke="currentColor"
+        strokeWidth="5.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <path d="M30 49H46" stroke={TEAL} strokeWidth="5" strokeLinecap="round" />
-      <circle cx="22" cy="49" r="3" fill={MINT} />
+      <path d="M29 52H47" stroke={ACCENT} strokeWidth="5.5" strokeLinecap="round" />
     </svg>
   );
 }
@@ -84,22 +69,20 @@ export const MARKS: Record<
 > = {
   "shield-bracket": {
     name: "Shield + Rule Bracket",
-    tagline: "Primary mark",
-    description:
-      "A shield guarding a bracketed rule, closed by a verified check. Reads as “protected by rules you can audit.”",
+    tagline: "Primary",
+    description: "A shield around a bracketed rule, closed by a check: changes protected by rules you can audit.",
     Component: ShieldBracketMark,
   },
   "ledger-rule": {
     name: "Postmortem Ledger",
-    tagline: "Narrative mark",
-    description:
-      "A folded postmortem page whose final line becomes a teal rule with a gate node — the incident turned into policy.",
+    tagline: "Alternate",
+    description: "A postmortem page whose last line becomes a rule.",
     Component: LedgerRuleMark,
   },
   "p-monogram": {
     name: "P-Rule Monogram",
-    tagline: "Compact mark",
-    description: "A bracket-built “P” underlined by a rule bar. Sharpest at 16px and in tight app chrome.",
+    tagline: "Alternate",
+    description: "A bracket-built “P” over a rule bar. Compact for small sizes.",
     Component: PMonogramMark,
   },
 };

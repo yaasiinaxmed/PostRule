@@ -37,19 +37,17 @@ export function selectMark(id: MarkId) {
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
-export function BrandMark({ size = 32 }: { size?: number }) {
+export function BrandMark({ size = 28 }: { size?: number }) {
   const id = useSelectedMark();
   const { Component } = MARKS[id];
   return <Component size={size} />;
 }
 
-export function Wordmark({ size = 30 }: { size?: number }) {
+export function Wordmark({ size = 26 }: { size?: number }) {
   return (
-    <span className="flex items-center gap-2.5">
+    <span className="flex items-center gap-2 text-fg">
       <BrandMark size={size} />
-      <span className="text-[19px] font-semibold tracking-tight text-ink-50">
-        Post<span className="text-teal-400">Rule</span>
-      </span>
+      <span className="text-[18px] font-semibold tracking-tight">PostRule</span>
     </span>
   );
 }

@@ -1,76 +1,112 @@
 @import "tailwindcss";
 
 /*
- * PostRule theme — Netlify-inspired slate/teal-ink surfaces with a teal accent.
- * Tokens are exposed to Tailwind via @theme so utilities like bg-ink-900,
- * border-line, text-teal-400 and text-safe work everywhere.
+ * PostRule design tokens — modeled on Netlify's light marketing UI (white surfaces, ink text,
+ * cyan pill buttons) with a dark variant modeled on the Netlify app. Components only use the
+ * semantic names below, so both themes stay in sync.
  */
-@theme {
-  --color-ink-950: #071217;
-  --color-ink-900: #0b1920;
-  --color-ink-850: #0e1e25;
-  --color-ink-800: #142832;
-  --color-ink-700: #1a3340;
-  --color-line: #1e3a47;
-  --color-line-strong: #2a4d5d;
-  --color-ink-50: #f0f7f9;
-  --color-ink-300: #9bb4be;
-  --color-ink-400: #7b97a3;
+:root {
+  --pr-bg: #fbfbfa;
+  --pr-surface: #ffffff;
+  --pr-surface-2: #f4f5f5;
+  --pr-surface-3: #eceeef;
+  --pr-border: #e4e7e9;
+  --pr-border-strong: #cdd2d6;
+  --pr-fg: #181a1c;
+  --pr-muted: #545a61;
+  --pr-subtle: #868d94;
 
-  --color-teal-300: #2ce8d7;
-  --color-teal-400: #00c7b7;
-  --color-teal-500: #00ad9f;
-  --color-teal-950: #06302e;
+  --pr-accent: #32e6e2;
+  --pr-accent-hover: #1fd3cf;
+  --pr-accent-ink: #0d1b1e;
+  --pr-link: #00807c;
+  --pr-accent-soft: #e3fbfa;
 
-  --color-safe: #34d399;
-  --color-safe-bg: #0b2b22;
-  --color-review: #fbbf24;
-  --color-review-bg: #2e2408;
-  --color-risk: #fb7185;
-  --color-risk-bg: #3a1119;
+  --pr-safe: #0b7a52;
+  --pr-safe-bg: #e6f6ee;
+  --pr-review: #9a5b00;
+  --pr-review-bg: #fff3dc;
+  --pr-risk: #c01646;
+  --pr-risk-bg: #fdeaef;
+
+  --pr-shadow: 0 1px 2px rgb(16 24 32 / 0.04), 0 4px 16px rgb(16 24 32 / 0.04);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --pr-bg: #0f1113;
+    --pr-surface: #181a1c;
+    --pr-surface-2: #1f2225;
+    --pr-surface-3: #2a2d31;
+    --pr-border: #2c3035;
+    --pr-border-strong: #3d4248;
+    --pr-fg: #f4f5f6;
+    --pr-muted: #b3b9be;
+    --pr-subtle: #858c93;
+
+    --pr-accent: #32e6e2;
+    --pr-accent-hover: #5eeeea;
+    --pr-accent-ink: #0d1b1e;
+    --pr-link: #32e6e2;
+    --pr-accent-soft: #10302f;
+
+    --pr-safe: #4ade80;
+    --pr-safe-bg: #102a1c;
+    --pr-review: #fbbf24;
+    --pr-review-bg: #2d2309;
+    --pr-risk: #fb7185;
+    --pr-risk-bg: #3a1119;
+
+    --pr-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--pr-bg);
+  --color-surface: var(--pr-surface);
+  --color-surface-2: var(--pr-surface-2);
+  --color-surface-3: var(--pr-surface-3);
+  --color-border: var(--pr-border);
+  --color-border-strong: var(--pr-border-strong);
+  --color-fg: var(--pr-fg);
+  --color-muted: var(--pr-muted);
+  --color-subtle: var(--pr-subtle);
+  --color-accent: var(--pr-accent);
+  --color-accent-hover: var(--pr-accent-hover);
+  --color-accent-ink: var(--pr-accent-ink);
+  --color-accent-soft: var(--pr-accent-soft);
+  --color-link: var(--pr-link);
+  --color-safe: var(--pr-safe);
+  --color-safe-bg: var(--pr-safe-bg);
+  --color-review: var(--pr-review);
+  --color-review-bg: var(--pr-review-bg);
+  --color-risk: var(--pr-risk);
+  --color-risk-bg: var(--pr-risk-bg);
+  --shadow-card: var(--pr-shadow);
 
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
-:root {
-  color-scheme: dark;
-}
-
 html,
 body {
-  background: var(--color-ink-900);
-  color: var(--color-ink-50);
+  background: var(--pr-bg);
+  color: var(--pr-fg);
 }
 
 body {
   font-family: var(--font-sans);
-  background-image:
-    radial-gradient(1200px 500px at 80% -10%, rgba(0, 199, 183, 0.08), transparent 60%),
-    radial-gradient(900px 400px at -10% 10%, rgba(44, 232, 215, 0.04), transparent 60%);
-  background-attachment: fixed;
 }
 
 ::selection {
-  background: rgba(0, 199, 183, 0.35);
+  background: color-mix(in srgb, var(--pr-accent) 45%, transparent);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-teal-300);
+  outline: 2px solid var(--pr-link);
   outline-offset: 2px;
-}
-
-/* Subtle scrollbars that match the slate surfaces. */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-line-strong) transparent;
-}
-
-.grid-backdrop {
-  background-image:
-    linear-gradient(rgba(30, 58, 71, 0.35) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(30, 58, 71, 0.35) 1px, transparent 1px);
-  background-size: 28px 28px;
 }
 
 @keyframes pr-spin {
@@ -85,7 +121,7 @@ body {
 
 @keyframes pr-slide-in {
   from {
-    transform: translateX(24px);
+    transform: translateX(16px);
     opacity: 0;
   }
   to {
@@ -95,5 +131,5 @@ body {
 }
 
 .pr-drawer {
-  animation: pr-slide-in 180ms ease-out;
+  animation: pr-slide-in 160ms ease-out;
 }
