@@ -10,23 +10,37 @@ Built for **Netlify Unwrapped — Track 2 (Work tools)** on **Netlify Database**
 
 ## What it does
 
-| Flow | How it works |
-| --- | --- |
-| **Bug → Rule** | Describe an incident (or import a GitHub issue). Netlify AI Gateway synthesizes a rule: statement, assertable invariant, severity (`LOW`/`MEDIUM`/`HIGH`), verification check, and match tags. The bug and the rule are saved together in Netlify Database. |
-| **Check a change** | Paste a summary/diff, paste a public GitHub PR or commit URL, or pick a PR, commit, or Netlify deploy from the connected drawers. PostRule loads active rules from Netlify Database, evaluates the change through Netlify AI Gateway, and returns `SAFE`, `NEEDS_REVIEW`, or `HIGH_RISK` with matched rules, findings, and a pre-ship checklist. Every verdict is written to `change_evaluations`. |
-| **Rulebook** | Search and filter stored rules, toggle them active/inactive, or delete them. |
-| **Audit history** | Every past evaluation with its verdict, risk score, matched rules, and the model that produced it. |
-| **Seed sample data** | One click loads six realistic rules and two audit entries, with no login or tokens needed. |
+**Start with a link.** Paste a public GitHub repository, pull request, or commit URL on the home page. No sign-in is needed.
 
-GitHub and Netlify connections are **optional**. Everything works without signing in, and public GitHub URLs work without a token.
+- **Repository:** browse its recent pull requests, commits, and issues, then pick one.
+- **Pull request or commit:** PostRule loads the title, description, and diff. Run the check.
+- **Issue:** it becomes the starting point for a new rule.
+
+**Private repo?** Connect GitHub with a fine-grained token. **Checking deploys?** Connect Netlify to pick a production, preview, or failed deploy. PostRule reads the deploy's commit diff when it came from GitHub.
+
+| Page | What it does |
+| --- | --- |
+| **Home** (`/`) | URL box, connect GitHub / Netlify, totals, and how it works. |
+| **Check a change** (`/check`) | Resolves the pasted URL, shows the repo browser and the change, and runs the check. Active rules come from Netlify Database and the change is evaluated through Netlify AI Gateway. The result is **Safe**, **Needs review**, or **High risk**, with matched rules, findings, and a checklist to tick off before shipping. Every result is saved to `change_evaluations`. |
+| **Rules** (`/rules`) | Search and filter rules by severity, turn them on or off, or delete them. You can also load sample data in one click. |
+| **Add an incident** (`/rules/new`) | Describe what broke, or import a GitHub issue. Netlify AI Gateway writes a rule: statement, invariant ("must always be true"), severity, how to verify, and match tags. The incident and the rule are saved together in Netlify Database. |
+| **History** (`/history`) | Every past check with its result, risk score, matched rules, and the model that produced it. |
+| **Brand** (`/brand`) | Three PostRule logo marks with a selector, the color palette, and SVG downloads. |
+
+GitHub and Netlify connections are **optional**. The official Netlify logo appears only on the Netlify integration and the "Built on Netlify" credit. PostRule keeps its own mark.
 
 ## Architecture
 
 ```
 src/
   app/
-    page.tsx                     Workbench (client UI)
-    brand/page.tsx               Logo concepts, palette, badges
+    (app)/                       Pages sharing one header, footer, and connect drawers
+      page.tsx                   Home: paste a GitHub URL
+      check/page.tsx             Repo browser, change editor, result
+      rules/page.tsx             Rule list
+      rules/new/page.tsx         Incident → rule
+      history/page.tsx           Past checks
+      brand/page.tsx             Logo marks, palette, badges
     icon.svg                     Favicon (Shield + Rule Bracket mark)
     api/
       status/                    GET  DB + AI Gateway status and counts
@@ -37,7 +51,7 @@ src/
       evaluate/                  POST change → verdict (DB rules + AI Gateway → change_evaluations)
       evaluations/               GET  audit history
       github/{me,repos,issues,pulls,commits}   GET  optional GitHub browsing
-      github/context/            POST resolve PR / commit / issue (URL or repo+ref)
+      github/context/            POST resolve repo / PR / commit / issue (URL or repo+ref)
       netlify/{me,sites,deploys} GET  optional Netlify browsing
       netlify/context/           POST resolve a deploy (+ its GitHub commit diff)
   lib/
@@ -50,8 +64,10 @@ src/
     github.ts        GitHub REST client, URL parsing, diff assembly
     netlify.ts       Netlify API client, deploy → change context
   components/
+    app/             App shell, pages, repo browser, drawers, rule/result views
     brand/           3 SVG logo marks + selector
-    workbench/       Panels, drawers, rule/evaluation views
+    logos.tsx        Official Netlify and GitHub marks (integration and credit only)
+    ui.tsx           Buttons, inputs, cards, badges
 ```
 
 ### Netlify Database
