@@ -3,7 +3,7 @@ import type { GeneratedBy, StatusReport } from "./types";
 
 export const DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-5";
 /** Inexpensive default that handles structured outputs well. */
-export const DEFAULT_OPENAI_MODEL = "gpt-5-mini";
+export const DEFAULT_OPENAI_MODEL = "gpt-5.4-mini";
 
 export type AIProvider = "anthropic" | "openai";
 
