@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Netlify build output and agent skills installed by `netlify init`.
+    ".netlify/**",
+    ".agents/**",
   ]),
 ]);
 
