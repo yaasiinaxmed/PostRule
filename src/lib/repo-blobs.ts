@@ -134,6 +134,13 @@ export async function createEvaluation(
   return record;
 }
 
+export async function deleteEvaluation(id: string): Promise<boolean> {
+  const key = `evaluations/${id}`;
+  if (!(await store().get(key))) return false;
+  await store().delete(key);
+  return true;
+}
+
 export async function listEvaluations(limit = 50): Promise<EvaluationRecord[]> {
   const evaluations = await readAll<EvaluationRecord>("evaluations/");
   return evaluations.sort(newestFirst).slice(0, Math.min(Math.max(limit, 1), 200));

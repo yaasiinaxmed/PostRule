@@ -30,6 +30,7 @@ export const deleteRule: typeof postgres.deleteRule = (...args) => backend().del
 export const createBugWithRule: typeof postgres.createBugWithRule = (...args) => backend().createBugWithRule(...args);
 export const createEvaluation: typeof postgres.createEvaluation = (...args) => backend().createEvaluation(...args);
 export const listEvaluations: typeof postgres.listEvaluations = (...args) => backend().listEvaluations(...args);
+export const deleteEvaluation: typeof postgres.deleteEvaluation = (...args) => backend().deleteEvaluation(...args);
 export const getCounts: typeof postgres.getCounts = (...args) => backend().getCounts(...args);
 export const seedBugExists: typeof postgres.seedBugExists = (...args) => backend().seedBugExists(...args);
 export const seedEvaluationExists: typeof postgres.seedEvaluationExists = (...args) => backend().seedEvaluationExists(...args);

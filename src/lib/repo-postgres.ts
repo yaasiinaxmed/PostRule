@@ -132,6 +132,12 @@ export async function deleteRule(id: string): Promise<boolean> {
   return Boolean(rowCount);
 }
 
+export async function deleteEvaluation(id: string): Promise<boolean> {
+  const pool = await db();
+  const { rowCount } = await pool.query(`DELETE FROM change_evaluations WHERE id = $1`, [id]);
+  return Boolean(rowCount);
+}
+
 /** Persists the bug and its generated rule atomically. */
 export async function createBugWithRule(
   bug: BugInput,

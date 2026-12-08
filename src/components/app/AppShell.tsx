@@ -30,6 +30,7 @@ interface AppState {
   seed: () => Promise<boolean>;
   toggleRule: (id: string, active: boolean) => Promise<void>;
   deleteRule: (id: string) => Promise<void>;
+  deleteEvaluation: (id: string) => Promise<void>;
   addRule: (rule: RuleRecord) => void;
   addEvaluation: (evaluation: EvaluationRecord) => void;
   bugForm: BugForm;
@@ -244,6 +245,19 @@ export function AppShell({ children }: { children: ReactNode }) {
     [toast],
   );
 
+  const deleteEvaluation = useCallback(
+    async (id: string) => {
+      try {
+        await api(`/api/evaluations/${id}`, { method: "DELETE" });
+        setEvaluations((list) => list.filter((e) => e.id !== id));
+        toast("Check removed from history.");
+      } catch (error) {
+        toast(errorMessage(error), "error");
+      }
+    },
+    [toast],
+  );
+
   const openConnect = useCallback(
     (provider: Provider) => {
       const here = window.location.pathname + window.location.search;
@@ -266,6 +280,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       seed,
       toggleRule,
       deleteRule,
+      deleteEvaluation,
       addRule: (rule) => setRules((list) => [rule, ...list]),
       addEvaluation: (evaluation) => setEvaluations((list) => [evaluation, ...list]),
       bugForm,
@@ -281,7 +296,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       openNetlify: () => openConnect("netlify"),
       toast,
     }),
-    [status, rules, evaluations, loading, seeding, refresh, seed, toggleRule, deleteRule, bugForm, changeForm, githubConnected, netlifyConnected, session, signIn, disconnect, openConnect, toast],
+    [status, rules, evaluations, loading, seeding, refresh, seed, toggleRule, deleteRule, deleteEvaluation, bugForm, changeForm, githubConnected, netlifyConnected, session, signIn, disconnect, openConnect, toast],
   );
 
   return (

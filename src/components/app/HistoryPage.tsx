@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { timeAgo } from "@/lib/client-api";
 import type { EvaluationRecord, Verdict } from "@/lib/types";
-import { ButtonLink, EmptyState, PageHeader, Spinner, VERDICT_LABEL, VerdictBadge } from "../ui";
+import { Button, ButtonLink, EmptyState, PageHeader, Spinner, VERDICT_LABEL, VerdictBadge } from "../ui";
 import { useApp } from "./AppShell";
 import { EvaluationView, RiskMeter } from "./EvaluationView";
 
@@ -19,7 +19,7 @@ const SOURCE: Record<EvaluationRecord["source"], string> = {
 const FILTERS: ("ALL" | Verdict)[] = ["ALL", "HIGH_RISK", "NEEDS_REVIEW", "SAFE"];
 
 export function HistoryPage() {
-  const { evaluations, loading } = useApp();
+  const { evaluations, loading, deleteEvaluation } = useApp();
   const [open, setOpen] = useState<string | null>(null);
   const [verdict, setVerdict] = useState<"ALL" | Verdict>("ALL");
 
@@ -106,6 +106,7 @@ export function HistoryPage() {
                     {expanded && (
                       <div className="border-t border-border bg-surface-2/50 px-5 py-5">
                         <EvaluationView evaluation={e} compact />
+                        <DeleteCheck onDelete={() => deleteEvaluation(e.id)} />
                       </div>
                     )}
                   </li>
@@ -114,6 +115,40 @@ export function HistoryPage() {
             </ul>
           )}
         </>
+      )}
+    </div>
+  );
+}
+
+function DeleteCheck({ onDelete }: { onDelete: () => Promise<void> }) {
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  return (
+    <div className="mt-5 flex justify-end border-t border-border pt-4">
+      {confirming ? (
+        <span className="flex items-center gap-2">
+          <span className="text-sm text-muted">Remove this check from history?</span>
+          <Button
+            size="sm"
+            variant="danger"
+            loading={busy}
+            onClick={async () => {
+              setBusy(true);
+              await onDelete();
+              setBusy(false);
+            }}
+          >
+            Remove
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>
+            Cancel
+          </Button>
+        </span>
+      ) : (
+        <Button size="sm" variant="ghost" onClick={() => setConfirming(true)}>
+          Remove from history
+        </Button>
       )}
     </div>
   );
