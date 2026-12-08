@@ -28,7 +28,11 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/home.png" alt="PostRule home page with a GitHub URL box" width="880" />
+  <a href="https://postrule.netlify.app/postrule-demo.mp4">
+    <img src="docs/demo/poster.jpg" alt="Watch the 2-minute PostRule demo" width="880" />
+  </a>
+  <br />
+  <sub>▶ <a href="https://postrule.netlify.app/postrule-demo.mp4"><strong>Watch the 2-minute demo</strong></a>: incident → rule → High risk check → real pull request → history → GitHub and Netlify sign-in</sub>
 </p>
 
 ---
@@ -44,6 +48,10 @@ Postmortems usually end with a lesson that lives in a doc nobody opens again. Po
 | 🔴 **High risk** | The change is likely to repeat a past incident. |
 
 Each result lists the rules it matched, findings, and a **Before you ship** checklist, and it's saved to history.
+
+<p align="center">
+  <img src="docs/screenshots/home.png" alt="PostRule home page with a GitHub URL box" width="880" />
+</p>
 
 ## Features
 
