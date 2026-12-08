@@ -32,7 +32,7 @@
     <img src="docs/demo/poster.jpg" alt="Watch the PostRule demo with voiceover" width="880" />
   </a>
   <br />
-  <sub>▶ <a href="https://postrule.netlify.app/postrule-demo.mp4"><strong>Watch the demo</strong></a> (2:48, with voiceover): incident → rule → High risk check → real pull request → history → GitHub and Netlify sign-in</sub>
+  <sub>▶ <a href="https://postrule.netlify.app/postrule-demo.mp4"><strong>Watch the demo</strong></a> (2:56, with voiceover): incident → rule → High risk check → real pull request → history → GitHub and Netlify sign-in</sub>
 </p>
 
 ---
